@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Face Wrap — Letter Stretch</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #111;
+        color: #eee;
+        font-family: Arial, sans-serif;
+      }
+
+      .layout {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .input-row input[type="text"] {
+        width: min(420px, 90vw);
+        padding: 10px 12px;
+        font-size: 18px;
+        border-radius: 8px;
+        border: 1px solid #444;
+        background: #222;
+        color: #fff;
+      }
+
+      .input-row button {
+        padding: 10px 16px;
+        font-size: 14px;
+        border-radius: 8px;
+        border: 1px solid #555;
+        background: #333;
+        color: #fff;
+        cursor: pointer;
+      }
+
+      .input-row button:hover {
+        background: #444;
+      }
+
+      .hint {
+        font-size: 12px;
+        color: #888;
+        max-width: 640px;
+        text-align: center;
+      }
+
+      canvas {
+        display: block;
+        border: 1px solid #333;
+        margin: 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <div class="input-row">
+        <input
+          id="textInput"
+          type="text"
+          maxlength="24"
+          placeholder="Type a word…"
+          value="FACE"
+        />
+        <button type="button" id="applyBtn">Apply</button>
+      </div>
+      <p class="hint">
+        Each letter maps to a fixed stretch value. The warped face is cropped to a soft face
+        outline, straightened, and centered on black.
+      </p>
+      <div id="canvasHost"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.3/lib/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@1/dist/ml5.min.js"></script>
+    <script src="sketch-wrap.js"></script>
+  </body>
+</html>

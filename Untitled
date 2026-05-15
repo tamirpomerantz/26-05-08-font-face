@@ -1,0 +1,5 @@
+bg-removal-init.js:15 Background removal init failed: Error: Resource /models/isnet_fp16 not found. Ensure that the config.publicPath is configured correctly.
+    at x (resource.ts:41:11)
+    at async inference.ts:14:9
+    at async inference.ts:24:9
+    at async U (v1.ts:22:24)

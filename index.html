@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Face Mesh Letter Morph</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        margin: 0 auto;
+      }
+
+      .controls {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        background: rgba(20, 20, 20, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        padding: 10px 12px;
+        color: #fff;
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+        width: 220px;
+      }
+
+      .controls label {
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      .controls input[type="range"] {
+        width: 100%;
+      }
+
+      .transport {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .transport button {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .transport button:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .transport button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <div class="transport">
+        <button type="button" id="playBtn" disabled>Play</button>
+        <button type="button" id="pauseBtn">Pause</button>
+      </div>
+      <label for="blurSlider">Blur: <span id="blurValue">6.0</span>px</label>
+      <input id="blurSlider" type="range" min="0" max="12" step="0.1" value="6" />
+
+      <label for="contrastSlider">Levels: <span id="contrastValue">170</span>%</label>
+      <input id="contrastSlider" type="range" min="100" max="300" step="1" value="170" />
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.3/lib/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@1/dist/ml5.min.js"></script>
+    <script src="sketch.js"></script>
+  </body>
+</html>
