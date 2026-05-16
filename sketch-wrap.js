@@ -8,6 +8,7 @@ const FACE_WARP_HEIGHT_RATIO = 1.5;
 const OUTPUT_PADDING = 0.88;
 const FEATHER_BLUR_PX = 2;
 const CROP_PAD_PX = 10;
+const PIXEL_BLOCK = 10;
 
 // MediaPipe face oval (for soft crop mask)
 const FACE_OVAL = [
@@ -25,11 +26,12 @@ let faceWarpBuffer = null;
 let faceMaskBuffer = null;
 let faceSoftBuffer = null;
 let lastWarpParams = null;
+let pixelDownBuffer = null;
 
 let wrapText = "FACE";
 let letterValues = [];
-let textInputEl = null;
-let applyBtnEl = null;
+let wrapTextEditorEl = null;
+const MAX_WRAP_CHARS = 24;
 
 const LETTER_STRETCH = {
   A: 1.5, B: 1.4, C: 1.0, D: 1.6, E: 1.0, F: 1.0, G: 1.7, H: 2.0,
@@ -48,12 +50,30 @@ function getLetterStretch(char) {
 }
 
 function applyTextFromInput() {
-  const raw = textInputEl ? textInputEl.value.trim() : "";
+  if (!wrapTextEditorEl) return;
+
+  let raw = wrapTextEditorEl.textContent.replace(/\n/g, "");
+  if (raw.length > MAX_WRAP_CHARS) {
+    raw = raw.slice(0, MAX_WRAP_CHARS);
+    wrapTextEditorEl.textContent = raw;
+    placeCaretAtEnd(wrapTextEditorEl);
+  }
+
   wrapText = raw.length > 0 ? raw : " ";
   letterValues = [];
   for (let i = 0; i < wrapText.length; i++) {
     letterValues.push(getLetterStretch(wrapText[i]));
   }
+}
+
+function placeCaretAtEnd(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  const sel = window.getSelection();
+  if (!sel) return;
+  sel.removeAllRanges();
+  sel.addRange(range);
 }
 
 function preload() {
@@ -65,16 +85,16 @@ function setup() {
   const host = document.getElementById("canvasHost");
   if (host) canvas.parent(host);
 
-  textInputEl = document.getElementById("textInput");
-  applyBtnEl = document.getElementById("applyBtn");
+  wrapTextEditorEl = document.getElementById("wrapTextEditor");
   applyTextFromInput();
 
-  if (applyBtnEl) {
-    applyBtnEl.addEventListener("click", applyTextFromInput);
-  }
-  if (textInputEl) {
-    textInputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") applyTextFromInput();
+  if (wrapTextEditorEl) {
+    wrapTextEditorEl.addEventListener("input", applyTextFromInput);
+    wrapTextEditorEl.addEventListener("paste", () => {
+      setTimeout(applyTextFromInput, 0);
+    });
+    wrapTextEditorEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") e.preventDefault();
     });
   }
 
@@ -224,6 +244,30 @@ function cropGraphics(g, bounds) {
   return out;
 }
 
+function toGrayscale(g) {
+  g.filter(GRAY);
+  return g;
+}
+
+/** Downscale + upscale (no smoothing) over the full canvas. */
+function applyPixelation() {
+  const sw = max(1, floor(W / PIXEL_BLOCK));
+  const sh = max(1, floor(H / PIXEL_BLOCK));
+  if (!pixelDownBuffer || pixelDownBuffer.width !== sw || pixelDownBuffer.height !== sh) {
+    pixelDownBuffer = createGraphics(sw, sh);
+  }
+
+  const snap = get(0, 0, W, H);
+  const pctx = pixelDownBuffer.drawingContext;
+  pctx.imageSmoothingEnabled = false;
+  pixelDownBuffer.image(snap, 0, 0, sw, sh);
+
+  const ctx = drawingContext;
+  ctx.imageSmoothingEnabled = false;
+  image(pixelDownBuffer, 0, 0, W, H);
+  ctx.imageSmoothingEnabled = true;
+}
+
 function ensureBuffer(ref, w, h) {
   const bw = max(1, ceil(w));
   const bh = max(1, ceil(h));
@@ -355,7 +399,7 @@ function drawCenteredWarp(buf, roll) {
   const ctx = drawingContext;
   ctx.save();
   ctx.translate(W / 2, H / 2);
-  ctx.rotate(-roll);
+  ctx.rotate(roll);
   ctx.drawImage(buf.elt, -dw * 0.5, -dh * 0.5, dw, dh);
   ctx.restore();
 }
@@ -363,23 +407,13 @@ function drawCenteredWarp(buf, roll) {
 function draw() {
   background(0);
 
-  if (cameraErrorMessage) {
-    fill(255, 100, 100);
-    noStroke();
-    textAlign(CENTER, CENTER);
-    textSize(16);
-    text(cameraErrorMessage, W / 2, H / 2);
-    return;
-  }
-
-  if (!video || !video.loadedmetadata) {
-    fill(200);
-    textAlign(CENTER, CENTER);
-    text("Starting camera…", W / 2, H / 2);
-    return;
-  }
-
-  if (faces.length > 0 && letterValues.length > 0) {
+  if (
+    !cameraErrorMessage &&
+    video &&
+    video.loadedmetadata &&
+    faces.length > 0 &&
+    letterValues.length > 0
+  ) {
     const facePoints = getFacePoints(faces[0]);
     if (facePoints.length > 0) {
       const rect = getFaceRect(facePoints);
@@ -402,16 +436,10 @@ function draw() {
         const cropBounds = boundsFromPoints(contour, cropPad);
         const tight =
           cropBounds != null ? cropGraphics(masked, cropBounds) : masked;
-        drawCenteredWarp(tight, roll);
+        drawCenteredWarp(toGrayscale(tight), roll);
       }
     }
-  } else if (letterValues.length === 0) {
-    fill(200);
-    textAlign(CENTER, CENTER);
-    text("Enter text and click Apply", W / 2, H / 2);
-  } else {
-    fill(200);
-    textAlign(CENTER, CENTER);
-    text("Looking for a face…", W / 2, H / 2);
   }
+
+  applyPixelation();
 }
