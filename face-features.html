@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Face Feature Scale</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        margin: 0 auto;
+      }
+
+      .controls {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        display: flex;
+        gap: 8px;
+      }
+
+      .controls button {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(20, 20, 20, 0.8);
+        color: #fff;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .controls button:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.15);
+      }
+
+      .controls button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <button type="button" id="playBtn" disabled>Play</button>
+      <button type="button" id="stopBtn">Stop</button>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.3/lib/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@1/dist/ml5.min.js"></script>
+    <script src="sketch-features.js"></script>
+  </body>
+</html>

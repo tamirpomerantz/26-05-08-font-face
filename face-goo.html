@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Face Goo</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #111;
+        color: #e8e8e8;
+        font-family: system-ui, sans-serif;
+        overflow: hidden;
+      }
+
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .stage {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: crosshair;
+      }
+
+      canvas {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+
+      .panel {
+        width: 280px;
+        padding: 16px;
+        background: #1a1a1a;
+        border-left: 1px solid #333;
+        font-size: 12px;
+        line-height: 1.45;
+        overflow-y: auto;
+      }
+
+      .panel h2 {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .panel h3 {
+        margin: 0 0 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #ddd;
+      }
+
+      .panel label {
+        display: block;
+        margin-bottom: 6px;
+        color: #aaa;
+      }
+
+      .panel input[type="range"] {
+        width: 100%;
+        margin-bottom: 4px;
+      }
+
+      .panel .value {
+        color: #fff;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .panel .hint {
+        margin: 8px 0 0;
+        color: #888;
+        font-size: 11px;
+      }
+
+      .panel button {
+        width: 100%;
+        margin-top: 8px;
+        padding: 8px 12px;
+        border: 1px solid #444;
+        border-radius: 6px;
+        background: #2a2a2a;
+        color: #eee;
+        cursor: pointer;
+      }
+
+      .panel button:hover {
+        background: #363636;
+      }
+
+      .panel .toggle-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0 0;
+        color: #ccc;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .panel .toggle-row input {
+        width: auto;
+        margin: 0;
+        accent-color: #6cf08a;
+      }
+
+      #pointEditor {
+        display: none;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid #333;
+      }
+
+      #pointEditor.visible {
+        display: block;
+      }
+
+      #exportSection {
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid #333;
+      }
+
+      #jsonExport {
+        width: 100%;
+        min-height: 120px;
+        margin-top: 8px;
+        padding: 8px;
+        box-sizing: border-box;
+        border: 1px solid #333;
+        border-radius: 6px;
+        background: #0d0d0d;
+        color: #b8f0c8;
+        font-family: ui-monospace, monospace;
+        font-size: 10px;
+        line-height: 1.4;
+        resize: vertical;
+      }
+
+      .btn-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .btn-row button {
+        flex: 1;
+        margin-top: 0;
+      }
+
+      .transport {
+        margin-bottom: 4px;
+      }
+
+      .panel button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <div class="stage">
+        <main id="canvasHost"></main>
+      </div>
+      <aside class="panel">
+        <h2>Face Goo</h2>
+
+        <div class="btn-row transport">
+          <button type="button" id="playBtn" disabled>Play</button>
+          <button type="button" id="pauseBtn">Pause</button>
+        </div>
+
+        <label class="toggle-row" for="showGridToggle">
+          <input id="showGridToggle" type="checkbox" checked />
+          Show face mesh grid
+        </label>
+
+        <label class="toggle-row" for="showPointsToggle">
+          <input id="showPointsToggle" type="checkbox" checked />
+          Show landmark points
+        </label>
+
+        <p class="hint">Click a landmark to pin and edit. Click empty space to deselect.</p>
+
+        <div id="pointEditor">
+          <h3 id="pointTitle">Point</h3>
+
+          <label for="strengthSlider"
+            >Strength <span id="strengthVal" class="value">72</span></label
+          >
+          <input id="strengthSlider" type="range" min="0" max="200" value="72" step="1" />
+
+          <label for="radiusXSlider"
+            >Radius X <span id="radiusXVal" class="value">160</span></label
+          >
+          <input id="radiusXSlider" type="range" min="30" max="400" value="160" step="1" />
+
+          <label for="radiusYSlider"
+            >Radius Y <span id="radiusYVal" class="value">160</span></label
+          >
+          <input id="radiusYSlider" type="range" min="30" max="400" value="160" step="1" />
+
+          <p class="hint"><kbd>[</kbd> / <kbd>]</kbd> adjust radii of selected point</p>
+
+          <button type="button" id="deletePinBtn">Remove this point</button>
+        </div>
+
+        <div id="exportSection">
+          <label for="jsonExport">Warp config (JSON)</label>
+          <textarea id="jsonExport" readonly spellcheck="false">[]</textarea>
+          <div class="btn-row">
+            <button type="button" id="copyJsonBtn">Copy JSON</button>
+            <button type="button" id="importJsonBtn">Import JSON</button>
+          </div>
+          <button type="button" id="clearPinsBtn">Clear all pins</button>
+        </div>
+      </aside>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.3/lib/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@1/dist/ml5.min.js"></script>
+    <script src="sketch-goo.js"></script>
+  </body>
+</html>
